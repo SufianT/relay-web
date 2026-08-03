@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Relay — Distributed Webhook Delivery Platform</title>
+    <meta
+      name="description"
+      content="Self-hosted distributed webhook delivery platform built with Java 21, Spring Boot, PostgreSQL 17, RabbitMQ 4, and React/TypeScript."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="#" class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 12h4l3-7 4 14 3-7h2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          <span class="brand-name">Relay</span>
+          <span class="brand-tag mono">v1.0</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#simulator">Pipeline Lab</a>
+          <a href="#security">HMAC Lab</a>
+          <a href="#guarantees">Guarantees</a>
+          <a href="#benchmarks">Benchmarks</a>
+          <a href="#architecture">Architecture</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" id="themeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle dark/light theme">
+            <span id="themeIcon">☀</span>
+          </button>
+          <a
+            href="https://github.com/SufianT/relay"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-primary btn-sm"
+          >
+            View on GitHub ↗
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow mono">
+              <span class="pulse-dot"></span>
+              JAVA 21 · SPRING BOOT 4 · POSTGRESQL 17 · RABBITMQ 4
+            </div>
+            <h1>
+              Reliable webhook delivery,<br />
+              <span class="accent-text">engineered for failure.</span>
+            </h1>
+            <p class="hero-sub">
+              <strong>Relay</strong> is a self-hosted, distributed webhook delivery platform. It accepts domain events atomically into PostgreSQL, dispatches work via the Transactional Outbox and RabbitMQ, delivers HMAC-signed HTTP webhooks through horizontally scalable workers, and recovers cleanly from outages, rate limits, and worker crashes.
+            </p>
+            <div class="hero-cta">
+              <a href="#simulator" class="btn btn-primary">Run Interactive Pipeline →</a>
+              <a href="#benchmarks" class="btn btn-secondary">Inspect k6 Benchmarks</a>
+            </div>
+            <div class="hero-meta mono">
+              <span>Zero external infra cost</span>
+              <span>·</span>
+              <span>69/69 Testcontainers tests</span>
+              <span>·</span>
+              <span>745.5 events/sec local burst</span>
+            </div>
+          </div>
+
+          <div class="hero-terminal" aria-label="Example ingestion request and response">
+            <div class="terminal-bar">
+              <div class="terminal-dots"><span></span><span></span><span></span></div>
+              <span class="mono terminal-title">POST /api/v1/events · Atomic Ingestion</span>
+              <span class="status-pill status-ok mono">202 ACCEPTED</span>
+            </div>
+            <pre class="terminal-code mono"><span class="tok-muted"># Producer submits event with Idempotency-Key</span>
+<span class="tok-orange">POST</span> /api/v1/events
+<span class="tok-cyan">Idempotency-Key:</span> ord-2026-1001
+<span class="tok-cyan">X-Correlation-Id:</span> corr-checkout-882
+
+{
+  <span class="tok-key">"endpointId"</span>: <span class="tok-str">"f3762a6d-d933-46dc-9246-8b31a6ee8fba"</span>,
+  <span class="tok-key">"eventType"</span>:  <span class="tok-str">"order.created"</span>,
+  <span class="tok-key">"payload"</span>:    { <span class="tok-key">"orderId"</span>: <span class="tok-str">"ORD-1001"</span>, <span class="tok-key">"amount"</span>: 249.50 }
+}
+
+<span class="tok-muted"># Single PostgreSQL ACID Tx -> events + deliveries + outbox</span>
+<span class="tok-green">HTTP/1.1 202 Accepted</span>
+{
+  <span class="tok-key">"eventId"</span>:      <span class="tok-str">"9bdc64ef-3aee-4b91-bc7f-56baa5223913"</span>,
+  <span class="tok-key">"deliveryId"</span>:   <span class="tok-str">"08b07969-661d-4fb8-8777-f0cc7aec5fb0"</span>,
+  <span class="tok-key">"status"</span>:       <span class="tok-str">"ACCEPTED"</span>,
+  <span class="tok-key">"deduplicated"</span>: <span class="tok-orange">false</span>
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 01 · Interactive Distributed Pipeline Simulator -->
+      <section id="simulator" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-num mono">01 · INTERACTIVE PIPELINE LAB</span>
+            <h2>Trace every failure mode step by step.</h2>
+            <p>
+              Pick a real distributed-systems scenario below and step through how Relay coordinates PostgreSQL transactions, RabbitMQ publisher confirms, fenced worker leases, and receiver deduplication.
+            </p>
+          </div>
+
+          <div class="panel sim-panel">
+            <div class="sim-toolbar">
+              <div class="scenario-tabs" id="scenarioTabs" role="tablist" aria-label="Pipeline scenarios">
+                <button type="button" class="tab-btn active" data-scenario="happy">200 OK Happy Path</button>
+                <button type="button" class="tab-btn" data-scenario="rmq_down">RabbitMQ Outage</button>
+                <button type="button" class="tab-btn" data-scenario="rate_limit">429 + Retry-After</button>
+                <button type="button" class="tab-btn" data-scenario="process_fail">Process-Then-Fail 500</button>
+                <button type="button" class="tab-btn" data-scenario="worker_crash">Worker Crash + Fencing</button>
+                <button type="button" class="tab-btn" data-scenario="dead_letter">400 + Manual Replay</button>
+              </div>
+              <div class="sim-controls">
+                <button type="button" id="simPrev" class="btn btn-secondary btn-sm">← Prev</button>
+                <button type="button" id="simNext" class="btn btn-primary btn-sm">Next Step →</button>
+                <button type="button" id="simPlay" class="btn btn-secondary btn-sm">▶ Auto-Play</button>
+                <button type="button" id="simReset" class="btn btn-ghost btn-sm">↺ Reset</button>
+              </div>
+            </div>
+
+            <!-- Visual Pipeline Diagram -->
+            <div class="pipeline-stage" id="pipelineStage">
+              <div class="pipe-node" data-node="api">
+                <div class="pipe-label mono">relay-api</div>
+                <div class="pipe-sub">REST Ingestion</div>
+                <div class="pipe-badge mono" id="badge-api">IDLE</div>
+              </div>
+              <div class="pipe-arrow" data-edge="api-pg">→</div>
+              <div class="pipe-node" data-node="pg">
+                <div class="pipe-label mono">PostgreSQL 17</div>
+                <div class="pipe-sub">Source of Truth</div>
+                <div class="pipe-badge mono" id="badge-pg">READY</div>
+              </div>
+              <div class="pipe-arrow" data-edge="pg-rmq">→</div>
+              <div class="pipe-node" data-node="rmq">
+                <div class="pipe-label mono">RabbitMQ 4</div>
+                <div class="pipe-sub">relay.delivery.queue</div>
+                <div class="pipe-badge mono" id="badge-rmq">0 MSG</div>
+              </div>
+              <div class="pipe-arrow" data-edge="rmq-worker">→</div>
+              <div class="pipe-node" data-node="worker">
+                <div class="pipe-label mono">relay-worker</div>
+                <div class="pipe-sub">Fenced Consumer</div>
+                <div class="pipe-badge mono" id="badge-worker">IDLE</div>
+              </div>
+              <div class="pipe-arrow" data-edge="worker-recv">→</div>
+              <div class="pipe-node" data-node="recv">
+                <div class="pipe-label mono">mock-receiver</div>
+                <div class="pipe-sub">Target + Dedup</div>
+                <div class="pipe-badge mono" id="badge-recv">200 OK</div>
+              </div>
+            </div>
+
+            <!-- Step Narrative + Live SQL/HTTP Trace -->
+            <div class="sim-detail-grid">
+              <div class="sim-narrative">
+                <div class="sim-step-meta mono">
+                  <span id="simStepCounter">STEP 1 / 5</span>
+                  <span id="simInvariant" class="invariant-pill">ATOMIC TX</span>
+                </div>
+                <h3 id="simStepTitle">Loading scenario…</h3>
+                <p id="simStepDesc"></p>
+
+                <div class="state-strip mono">
+                  <div>
+                    <span class="state-k">deliveries.status</span>
+                    <span class="state-v" id="stateDelivery">PENDING</span>
+                  </div>
+                  <div>
+                    <span class="state-k">outbox.status</span>
+                    <span class="state-v" id="stateOutbox">PENDING</span>
+                  </div>
+                  <div>
+                    <span class="state-k">claim_token</span>
+                    <span class="state-v" id="stateClaim">NULL</span>
+                  </div>
+                  <div>
+                    <span class="state-k">receiver.unique / dedup</span>
+                    <span class="state-v" id="stateReceiver">0 / 0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sim-trace">
+                <div class="trace-head mono">SQL / AMQP / HTTP Execution Trace</div>
+                <pre class="trace-code mono" id="simTraceCode"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 · Live Web Crypto HMAC-SHA256 Lab -->
+      <section id="security" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-num mono">02 · LIVE CRYPTOGRAPHIC VERIFICATION</span>
+            <h2>HMAC-SHA256 signing &amp; replay-window defense.</h2>
+            <p>
+              Every outbound webhook is signed over <code class="mono">&lt;epochSeconds&gt;.&lt;rawPayload&gt;</code> using per-endpoint secrets (<code class="mono">whsec_...</code>) and verified in constant time. Try editing the payload, secret, or timestamp below—this runs live in your browser via Web Crypto.
+            </p>
+          </div>
+
+          <div class="two-col">
+            <div class="panel form-panel">
+              <div class="field">
+                <label class="mono" for="hmacSecret">Endpoint Signing Secret</label>
+                <input id="hmacSecret" class="input mono" type="text" value="whsec_relay_demo_9f8e7d6c5b4a3210" />
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label class="mono" for="hmacTimestamp">X-Relay-Timestamp (epoch s)</label>
+                  <input id="hmacTimestamp" class="input mono" type="number" />
+                </div>
+                <div class="field">
+                  <label class="mono" for="hmacTolerance">Replay Window (seconds)</label>
+                  <input id="hmacTolerance" class="input mono" type="number" value="300" min="1" max="3600" />
+                </div>
+              </div>
+              <div class="field">
+                <label class="mono" for="hmacPayload">Outbound Webhook Payload (JSON)</label>
+                <textarea id="hmacPayload" class="input mono" rows="4">{"orderId":"ORD-1001","amount":249.50,"currency":"SEK"}</textarea>
+              </div>
+              <div class="hmac-presets">
+                <button type="button" id="hmacResetNow" class="btn btn-secondary btn-sm">Sync Current Timestamp</button>
+                <button type="button" id="hmacExpireTs" class="btn btn-secondary btn-sm">Simulate Replay Attack (-10m)</button>
+                <button type="button" id="hmacTamper" class="btn btn-secondary btn-sm">Tamper Received Body</button>
+              </div>
+            </div>
+
+            <div class="panel verify-panel">
+              <div class="verify-header">
+                <span class="mono">Outbound Signed Headers</span>
+                <span id="hmacStatusPill" class="status-pill status-ok mono">SIGNATURE VALID</span>
+              </div>
+
+              <div class="header-list mono">
+                <div class="header-item">
+                  <span class="tok-cyan">X-Relay-Event-Id:</span>
+                  <span>9bdc64ef-3aee-4b91-bc7f-56baa5223913</span>
+                </div>
+                <div class="header-item">
+                  <span class="tok-cyan">X-Relay-Idempotency-Key:</span>
+                  <span>9bdc64ef-3aee-4b91-bc7f-56baa5223913</span>
+                </div>
+                <div class="header-item">
+                  <span class="tok-cyan">X-Relay-Timestamp:</span>
+                  <span id="outTimestamp">—</span>
+                </div>
+                <div class="header-item">
+                  <span class="tok-cyan">X-Relay-Signature:</span>
+                  <span id="outSignature" class="break-all">—</span>
+                </div>
+              </div>
+
+              <div class="verify-box">
+                <div class="mono verify-box-label">Receiver Verification Check (MessageDigest.isEqual)</div>
+                <p id="hmacVerifyDetail" class="verify-detail"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 · Core Engineering Guarantees -->
+      <section id="guarantees" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-num mono">03 · DISTRIBUTED-SYSTEMS INVARIANTS</span>
+            <h2>Built around six non-negotiable rules.</h2>
+          </div>
+
+          <div class="card-grid-3">
+            <article class="card">
+              <div class="card-tag mono">INVARIANT 01</div>
+              <h3>PostgreSQL is authoritative</h3>
+              <p>
+                RabbitMQ is strictly a durable work transport, never the source of truth for delivery state or retry timing. Every transition lives in PostgreSQL.
+              </p>
+            </article>
+            <article class="card">
+              <div class="card-tag mono">INVARIANT 02</div>
+              <h3>Zero DB transactions over network I/O</h3>
+              <p>
+                Both the Outbox Publisher and Delivery Workers commit short claim transactions before touching RabbitMQ or outbound HTTP, preventing HikariCP pool exhaustion.
+              </p>
+            </article>
+            <article class="card">
+              <div class="card-tag mono">INVARIANT 03</div>
+              <h3>Fenced worker concurrency</h3>
+              <p>
+                Workers claim deliveries with a processing lease and unique <code class="mono">claim_token</code>. A stalled worker waking after lease expiry updates 0 rows.
+              </p>
+            </article>
+            <article class="card">
+              <div class="card-tag mono">INVARIANT 04</div>
+              <h3>Lock-free multi-instance scheduling</h3>
+              <p>
+                Outbox Publisher, Retry Scheduler, and Lease Recovery all use <code class="mono">FOR UPDATE SKIP LOCKED</code> backed by PostgreSQL partial indexes.
+              </p>
+            </article>
+            <article class="card">
+              <div class="card-tag mono">INVARIANT 05</div>
+              <h3>Race-safe inbound idempotency</h3>
+              <p>
+                A partial unique index on <code class="mono">(endpoint_id, idempotency_key)</code> plus canonical SHA-256 request hashing replays <code class="mono">202</code> on retries and returns <code class="mono">409</code> on payload drift.
+              </p>
+            </article>
+            <article class="card">
+              <div class="card-tag mono">INVARIANT 06</div>
+              <h3>Audit-preserving manual replay</h3>
+              <p>
+                Replaying a <code class="mono">DEAD_LETTERED</code> delivery creates a new linked row (<code class="mono">replayed_from_delivery_id</code>) so original failure attempts remain intact.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 · Verified Benchmarks & Testing -->
+      <section id="benchmarks" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-num mono">04 · REAL MEASUREMENTS &amp; VERIFICATION</span>
+            <h2>Zero fabricated metrics. Verified on real containers.</h2>
+            <p>
+              All numbers below come directly from local k6 burst execution (<code class="mono">grafana/k6</code>) and real PostgreSQL 17 + RabbitMQ 4 Testcontainers runs—never H2 mocks.
+            </p>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="metric-val mono">745.5<span class="metric-unit">/s</span></div>
+              <div class="metric-label">Burst Ingestion Rate</div>
+              <div class="metric-sub mono">1,000 events in 1.3s · 20 VUs</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val mono">14.4<span class="metric-unit">ms</span></div>
+              <div class="metric-label">Median (P50) Latency</div>
+              <div class="metric-sub mono">Atomic 3-table PG17 Tx</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val mono">28.5<span class="metric-unit">ms</span></div>
+              <div class="metric-label">P95 Latency</div>
+              <div class="metric-sub mono">Threshold &lt; 250ms</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val mono">0.00<span class="metric-unit">%</span></div>
+              <div class="metric-label">HTTP Error Rate</div>
+              <div class="metric-sub mono">1,001 / 1,001 checks passed</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-val mono">69<span class="metric-unit">/69</span></div>
+              <div class="metric-label">Automated Tests</div>
+              <div class="metric-sub mono">JUnit 5 + PG17 &amp; RMQ4</div>
+            </div>
+          </div>
+
+          <div class="panel bench-callout">
+            <div>
+              <div class="mono bench-callout-title">Real Concurrency &amp; Chaos Verification</div>
+              <p>
+                Integration tests explicitly prove 5-thread concurrent <code class="mono">Idempotency-Key</code> races (<code class="mono">SQLState 23505</code> recovery), 8-thread receiver deduplication, RabbitMQ <code class="mono">basicNack(requeue=false)</code> → <code class="mono">relay.delivery.dlq</code> poison routing, expired lease reclamation, and stale <code class="mono">claim_token</code> rejection.
+              </p>
+            </div>
+            <a
+              href="https://github.com/SufianT/relay/blob/main/load-tests/README.md"
+              target="_blank"
+              rel="noreferrer"
+              class="btn btn-secondary btn-sm"
+            >
+              Benchmark Suite ↗
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 · Modular Architecture -->
+      <section id="architecture" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-num mono">05 · MODULAR ARCHITECTURE</span>
+            <h2>Clean deployment boundaries where scaling matters.</h2>
+            <p>
+              Instead of premature microservices with distributed sagas, Relay keeps a single authoritative PostgreSQL database while separating horizontally scalable worker processes from the API control plane.
+            </p>
+          </div>
+
+          <div class="module-grid">
+            <div class="module-card">
+              <div class="module-head mono">
+                <span class="module-name">relay-api</span>
+                <span class="module-port">:8080</span>
+              </div>
+              <p>
+                REST APIs (endpoints, ingestion, replay, dashboard queries), sole Flyway migration owner, JPA + <code class="mono">JdbcClient</code>, Outbox Publisher, Retry Scheduler, and Lease Recovery Job.
+              </p>
+            </div>
+            <div class="module-card">
+              <div class="module-head mono">
+                <span class="module-name">relay-worker</span>
+                <span class="module-port">:8081+</span>
+              </div>
+              <p>
+                Stateless, horizontally scalable RabbitMQ consumer with manual acks, bounded prefetch, <code class="mono">JdbcClient</code> fenced claiming, Java 21 <code class="mono">HttpClient</code> (<code class="mono">Redirect.NEVER</code>, 4 KB snippet cap), and Prometheus metrics.
+              </p>
+            </div>
+            <div class="module-card">
+              <div class="module-head mono">
+                <span class="module-name">mock-receiver</span>
+                <span class="module-port">:8090</span>
+              </div>
+              <p>
+                Independent webhook target with runtime-configurable failure modes (<code class="mono">200</code>, <code class="mono">400</code>, <code class="mono">429</code>, <code class="mono">500</code>, <code class="mono">503</code>, <code class="mono">INTERMITTENT</code>, <code class="mono">PROCESS_THEN_FAIL_500</code>), HMAC verification, and atomic deduplication.
+              </p>
+            </div>
+            <div class="module-card">
+              <div class="module-head mono">
+                <span class="module-name">relay-dashboard</span>
+                <span class="module-port">:3000</span>
+              </div>
+              <p>
+                React 19 + strict TypeScript + Vite + Tailwind CSS developer UI for real-time KPIs, Event Explorer, Attempt Timelines, Endpoint management, Dead-Letter replay, and Failure Simulator controls.
+              </p>
+            </div>
+            <div class="module-card">
+              <div class="module-head mono">
+                <span class="module-name">relay-common</span>
+                <span class="module-port">lib</span>
+              </div>
+              <p>
+                Deliberately thin shared JAR containing only <code class="mono">DeliveryJobMessage</code>, <code class="mono">RelayRabbitTopology</code>, status/error enums, header constants, and pure HMAC-SHA256 signing utilities.
+              </p>
+            </div>
+            <div class="module-card">
+              <div class="module-head mono">
+                <span class="module-name">monitoring</span>
+                <span class="module-port">:9090 / :3001</span>
+              </div>
+              <p>
+                Optional Docker Compose <code class="mono">--profile monitoring</code> stack with Prometheus scraping Actuator endpoints and a pre-provisioned Grafana dashboard.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom CTA -->
+      <section class="cta-section">
+        <div class="container cta-box">
+          <div class="eyebrow mono">RUN LOCALLY IN 5 MINUTES · ZERO CLOUD COST</div>
+          <h2>Inspect the code. Break it locally.</h2>
+          <p>
+            Clone the repository, spin up PostgreSQL 17 and RabbitMQ 4 via Docker Compose, and walk through the 8-part reliability demo or run the GitHub Actions CI suite.
+          </p>
+          <div class="hero-cta">
+            <a href="https://github.com/SufianT/relay" target="_blank" rel="noreferrer" class="btn btn-primary">
+              Explore Repository on GitHub ↗
+            </a>
+            <a
+              href="https://github.com/SufianT/relay/blob/main/ARCHITECTURE.md"
+              target="_blank"
+              rel="noreferrer"
+              class="btn btn-secondary"
+            >
+              Read ARCHITECTURE.md
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner mono">
+        <span>Relay · Distributed Webhook Delivery Platform by Sufian Tariq</span>
+        <span>Java 21 · Spring Boot 4 · PostgreSQL 17 · RabbitMQ 4 · React/TypeScript</span>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>
